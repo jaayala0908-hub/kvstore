@@ -71,6 +71,11 @@ class KVTests(unittest.TestCase):
         self.assertEqual(self.cmd("RANGE a b"), ["a", "b", "END"])
         self.assertEqual(self.cmd("RANGE x z"), ["END"])
 
+    def test_range_open_ended(self):
+        self.cmd("MSET a 1 b 2 c 3")
+        self.assertEqual(self.cmd('RANGE b ""'), ["b", "c", "END"])
+        self.assertEqual(self.cmd('RANGE "" b'), ["a", "b", "END"])
+
     def test_transaction_commit(self):
         self.cmd("BEGIN")
         self.cmd("SET a 1")

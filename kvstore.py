@@ -275,10 +275,13 @@ class KVStore:
         parts = line.split()
         if len(parts) != 3:
             raise UsageError()
-        start, end = parts[1], parts[2]
+        start = "" if parts[1] == '""' else parts[1]
+        end = "" if parts[2] == '""' else parts[2]
         found = []
         for key in self.data.keys():
-            if self._live(key) is not None and start <= key <= end:
+            if self._live(key) is None:
+                continue
+            if key >= start and (end == "" or key <= end):
                 found.append(key)
         return sorted(found) + ["END"]
 
