@@ -7,7 +7,7 @@ import time
 DB_FILE = "data.db"
 
 OK = "OK"
-NIL = "(nil)"
+NIL = ""
 EMPTY = "(empty)"
 
 
@@ -280,7 +280,7 @@ class KVStore:
         for key in self.data.keys():
             if self._live(key) is not None and start <= key <= end:
                 found.append(key)
-        return sorted(found) or [EMPTY]
+        return sorted(found) + ["END"]
 
     def cmd_begin(self, line, replay):
         if self.in_txn:
@@ -353,6 +353,26 @@ class KVStore:
 
     def cmd_rpush(self, line, replay):
         return self._push(line, replay, front=False)
+
+    def _pop(self, line, replay, front):
+        parts = line.split()
+        if len(parts) != 2:
+            raise UsageError()
+        items = self._container(parts[1], "list", create=False)
+        if items is None or not items:
+            return [NIL]
+        item = items.pop(0) if front else items.pop()
+        if not items:
+            self.data.delete(parts[1])
+            self.expires.delete(parts[1])
+        self._persist(line, replay)
+        return [item]
+
+    def cmd_lpop(self, line, replay):
+        return self._pop(line, replay, front=True)
+
+    def cmd_rpop(self, line, replay):
+        return self._pop(line, replay, front=False)
 
     def cmd_lrange(self, line, replay):
         parts = line.split()

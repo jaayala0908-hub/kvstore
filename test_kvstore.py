@@ -3,7 +3,7 @@ import tempfile
 import time
 import unittest
 
-from kvstore import KVStore, Table, NIL, OK, EMPTY
+from kvstore import KVStore, Table, NIL, OK
 
 
 class KVTests(unittest.TestCase):
@@ -68,8 +68,8 @@ class KVTests(unittest.TestCase):
 
     def test_range(self):
         self.cmd("MSET a 1 b 2 c 3")
-        self.assertEqual(self.cmd("RANGE a b"), ["a", "b"])
-        self.assertEqual(self.cmd("RANGE x z"), [EMPTY])
+        self.assertEqual(self.cmd("RANGE a b"), ["a", "b", "END"])
+        self.assertEqual(self.cmd("RANGE x z"), ["END"])
 
     def test_transaction_commit(self):
         self.cmd("BEGIN")
@@ -102,6 +102,13 @@ class KVTests(unittest.TestCase):
         self.cmd("LPUSH l z")
         self.assertEqual(self.cmd("LRANGE l 0 -1"), ["z", "a", "b"])
         self.assertEqual(self.cmd("LRANGE l 1 1"), ["a"])
+
+    def test_pop(self):
+        self.cmd("RPUSH l a")
+        self.cmd("RPUSH l b")
+        self.assertEqual(self.cmd("LPOP l"), ["a"])
+        self.assertEqual(self.cmd("RPOP l"), ["b"])
+        self.assertEqual(self.cmd("LPOP l"), [NIL])
 
     def test_counters(self):
         self.assertEqual(self.cmd("INCR n"), ["1"])
